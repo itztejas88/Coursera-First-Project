@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Accessible Photo Gallery</title>
+    
+    <style>
+        /* --- LIVE WALLPAPER BACKGROUND ANIMATIONS --- */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #ffffff;
+            overflow-x: hidden;
+            text-align: center;
+        }
+
+        /* The moving gradient background */
+        .live-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(-45deg, #0f2027, #203a43, #2c5364, #1f1c2c, #928dab);
+            background-size: 400% 400%;
+            animation: gradientMove 15s ease infinite;
+            z-index: -2;
+        }
+
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Floating orbs for extra "live" effect */
+        .orb {
+            position: fixed;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            animation: floatOrb 10s infinite ease-in-out alternate;
+            z-index: -1;
+        }
+        .orb1 { width: 200px; height: 200px; top: 10%; left: 15%; animation-duration: 12s; }
+        .orb2 { width: 300px; height: 300px; bottom: 20%; right: 10%; animation-duration: 15s; }
+        .orb3 { width: 150px; height: 150px; bottom: 10%; left: 30%; animation-duration: 18s; }
+
+        @keyframes floatOrb {
+            0% { transform: translateY(0px) scale(1); }
+            100% { transform: translateY(-50px) scale(1.1); }
+        }
+
+        /* --- INTRO SCREEN STYLES --- */
+        #intro-screen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px); /* Glassmorphism effect */
+            padding: 40px;
+            border-radius: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            max-width: 500px;
+            width: 90%;
+            transition: opacity 0.5s ease-out;
+        }
+
+        #intro-screen h1 { margin-top: 0; color: #a8c0ff; }
+        
+        .start-btn {
+            background: linear-gradient(45deg, #6a11cb, #2575fc);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 30px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: bold;
+        }
+
+        .start-btn:hover, .start-btn:focus {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(37, 117, 252, 0.8);
+            outline: none;
+        }
+
+        /* --- MAIN GALLERY STYLES --- */
+        #main-gallery {
+            display: none; /* Hidden until button is clicked */
+            padding: 20px;
+            animation: fadeIn 1s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #image {
+            width: 400px;
+            height: 300px;
+            border: 5px solid #fff;
+            background-color: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(5px);
+            background-size: cover;
+            background-position: center;
+            color: white;
+            font-size: 150%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 20px auto;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0px 4px 15px rgba(0, 0, 0, 0.5);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        .gallery-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 650px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        .preview {
+            width: 150px;
+            height: 150px;
+            border: 3px solid transparent;
+            margin: 10px;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        .preview:hover {
+            transform: scale(1.05);
+            border-color: #a8c0ff;
+        }
+
+        /* Accessibility: Show a clear outline when navigating with the keyboard */
+        .preview:focus {
+            border: 5px solid #ff3366;
+            outline: none;
+            transform: scale(1.05);
+        }
+    </style>
+
+    <script>
+        // --- Intro Screen Logic ---
+        function enterGallery() {
+            // Hide intro screen
+            document.getElementById('intro-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('intro-screen').style.display = 'none';
+                // Show main gallery
+                document.getElementById('main-gallery').style.display = 'block';
+            }, 500); // Wait for the fade out transition to finish
+        }
+
+        // --- Gallery Logic ---
+        function upDate(previewPic) {
+            let mainImage = document.getElementById('image');
+            mainImage.style.backgroundImage = "url('" + previewPic.src + "')";
+            mainImage.innerHTML = previewPic.alt;
+            mainImage.style.textShadow = "2px 2px 4px rgba(0, 0, 0, 0.9)";
+        }
+
+        function unDo() {
+            let mainImage = document.getElementById('image');
+            mainImage.style.backgroundImage = "url('')";
+            mainImage.innerHTML = "Hover over an image below to display here.";
+        }
+
+        // Assigning tabindex attributes dynamically
+        function initializeGallery() {
+            console.log("Page loaded! Initializing gallery and adding tabindex attributes.");
+            let images = document.querySelectorAll('.preview');
+            for (let i = 0; i < images.length; i++) {
+                images[i].setAttribute('tabindex', '0');
+            }
+        }
+    </script>
+</head>
+
+<body onload="initializeGallery()">
+
+    <div class="live-bg"></div>
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+
+    <div id="intro-screen">
+        <h1>Hi there! 👋</h1>
+        <h2>My name is Tejas Choudhary</h2>
+        <p style="font-size: 1.2rem; line-height: 1.6;">
+            I am 17 years old, and this is my very first project!<br> 
+            I've been learning about interactivity and web accessibility, and I put together this responsive photo gallery to practice my skills.
+        </p>
+        <p style="font-size: 1.1rem;">I hope you enjoy checking it out as much as I enjoyed building it.</p>
+        <button class="start-btn" onclick="enterGallery()" tabindex="0">Let's Go! 🚀</button>
+    </div>
+
+    <div id="main-gallery">
+        <h1>Tejas's Photo Gallery</h1>
+        
+        <div id="image">
+            Hover over an image below to display here.
+        </div>
+
+        <div class="gallery-container">
+            <img class="preview" alt="A beautiful sunrise over the mountains" src="https://picsum.photos/id/1015/200/200" onmouseover="upDate(this)" onmouseleave="unDo()" onfocus="upDate(this)" onblur="unDo()">
+            
+            <img class="preview" alt="A quiet forest path in autumn" src="https://picsum.photos/id/1018/200/200" onmouseover="upDate(this)" onmouseleave="unDo()" onfocus="upDate(this)" onblur="unDo()">
+            
+            <img class="preview" alt="Close up of a cute dog resting" src="https://picsum.photos/id/1025/200/200" onmouseover="upDate(this)" onmouseleave="unDo()" onfocus="upDate(this)" onblur="unDo()">
+            
+            <img class="preview" alt="Waves crashing on a rocky beach" src="https://picsum.photos/id/1050/200/200" onmouseover="upDate(this)" onmouseleave="unDo()" onfocus="upDate(this)" onblur="unDo()">
+            
+            <img class="preview" alt="A red bicycle parked by a wall" src="https://picsum.photos/id/146/200/200" onmouseover="upDate(this)" onmouseleave="unDo()" onfocus="upDate(this)" onblur="unDo()">
+            
+            <img class="preview" alt="A typing machine on a wooden desk" src="https://picsum.photos/id/237/200/200" onmouseover="upDate(this)" onmouseleave="unDo()" onfocus="upDate(this)" onblur="unDo()">
+        </div>
+    </div>
+
+</body>
+</html>
